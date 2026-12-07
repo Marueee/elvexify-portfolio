@@ -26,7 +26,7 @@ export function Logo({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src="/logo/elvexify-icon.png"
+        src="/logo/elvexify-icon.webp"
         alt={alt}
         style={size ? { height: `${size}px` } : undefined}
         className={cn("h-8 w-auto shrink-0 object-contain", className)}
@@ -36,10 +36,10 @@ export function Logo({
 
   const src =
     variant === "stacked"
-      ? "/logo/elvexify-logo-stacked.png"
+      ? "/logo/elvexify-logo-stacked.webp"
       : variant === "light"
-      ? "/logo/elvexify-logo-light.png"
-      : "/logo/elvexify-logo.png";
+      ? "/logo/elvexify-logo-light.webp"
+      : "/logo/elvexify-logo.webp";
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
