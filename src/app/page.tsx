@@ -1,16 +1,14 @@
 import { Navbar } from "@/components/navbar/Navbar";
 import { ScrollProgress } from "@/components/shared/ScrollProgress";
 import { Hero } from "@/components/hero/Hero";
-import { Intro } from "@/components/intro/Intro";
-import { Services } from "@/components/services/Services";
 import { Projects } from "@/components/projects/Projects";
-import { Technologies } from "@/components/technologies/Technologies";
-import { About } from "@/components/about/About";
-import { Team } from "@/components/team/Team";
-import { Values } from "@/components/values/Values";
+import { Services } from "@/components/services/Services";
 import { Process } from "@/components/process/Process";
+import { Team } from "@/components/team/Team";
+import { Technologies } from "@/components/technologies/Technologies";
 import { Cta } from "@/components/cta/Cta";
 import { Footer } from "@/components/footer/Footer";
+import { MotionRoot } from "@/components/shared/MotionRoot";
 
 export default function Home() {
   return (
@@ -19,17 +17,15 @@ export default function Home() {
       <Navbar />
       <main id="main">
         <Hero />
-        <Intro />
+        <Projects />
         <Services />
         <Process />
-        <Projects />
-        <Technologies />
-        <About />
         <Team />
-        <Values />
+        <Technologies />
         <Cta />
       </main>
       <Footer />
+      <MotionRoot />
     </>
   );
 }

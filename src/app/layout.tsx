@@ -88,7 +88,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="h-full scroll-smooth js"
+      className="h-full"
       // suppressHydrationWarning is the React 17/18 compat prop that
       // prevents hydration warnings for expected mismatches (like the
       // no-FOUC script adding `light` class before React hydrates).

@@ -7,6 +7,7 @@ import { NAV_LINKS, SITE } from "@/lib/site";
 import { Logo } from "@/components/shared/Logo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { cn } from "@/lib/cn";
+import { lockScroll } from "@/lib/motion";
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -41,8 +42,10 @@ export function Navbar() {
   // lock scroll when mobile menu open
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+    lockScroll(open);
     return () => {
       document.body.style.overflow = "";
+      lockScroll(false);
     };
   }, [open]);
 

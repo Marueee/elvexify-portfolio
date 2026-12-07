@@ -1,28 +1,13 @@
 import { Logo } from "@/components/shared/Logo";
 import { NAV_LINKS, SITE } from "@/lib/site";
 
-const SERVICE_LINKS = [
-  { label: "Custom Software", href: "#services" },
-  { label: "Web Applications", href: "#services" },
-  { label: "Mobile Applications", href: "#services" },
-  { label: "Automation", href: "#services" },
-];
-
-const PROJECT_LINKS = [
-  { label: "Enterprise Systems", href: "#projects" },
-  { label: "Business Automation", href: "#projects" },
-  { label: "Digital Platforms", href: "#projects" },
-  { label: "Mobile Products", href: "#projects" },
-  { label: "Case Studies", href: "#projects" },
-];
-
 export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-hairline/70 bg-base">
-      <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8">
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="relative overflow-hidden border-t border-hairline/70 bg-base">
+      <div className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-8">
+        <div className="grid gap-12 sm:grid-cols-[1.6fr_1fr_1fr]">
           {/* brand */}
           <div className="max-w-sm">
             <Logo size={38} className="h-9 sm:h-10" />
@@ -66,7 +51,7 @@ export function Footer() {
 
           {/* nav */}
           <div>
-            <p className="font-mono text-[0.65rem] uppercase tracking-[0.25em] text-faint">
+            <p className="text-sm font-semibold text-ink">
               Navigate
             </p>
             <ul className="mt-5 space-y-3">
@@ -83,62 +68,36 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* services */}
+          {/* contact */}
           <div>
-            <p className="font-mono text-[0.65rem] uppercase tracking-[0.25em] text-faint">
-              Services
-            </p>
-            <ul className="mt-5 space-y-3">
-              {SERVICE_LINKS.map((l) => (
-                <li key={l.label}>
-                  <a
-                    href={l.href}
-                    className="text-sm text-muted transition-colors hover:text-ink"
-                  >
-                    {l.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* projects + contact */}
-          <div>
-            <p className="font-mono text-[0.65rem] uppercase tracking-[0.25em] text-faint">
-              Work
-            </p>
-            <ul className="mt-5 space-y-3">
-              {PROJECT_LINKS.map((l) => (
-                <li key={l.label}>
-                  <a
-                    href={l.href}
-                    className="text-sm text-muted transition-colors hover:text-ink"
-                  >
-                    {l.label}
-                  </a>
-                </li>
-              ))}
-              <li className="pt-2">
-                <a
-                  href={`mailto:${SITE.email}`}
-                  className="text-sm font-medium text-electric-bright transition-colors hover:text-ink"
-                >
-                  {SITE.email}
-                </a>
-              </li>
-            </ul>
+            <p className="text-sm font-semibold text-ink">Contact</p>
+            <a
+              href={`mailto:${SITE.email}`}
+              className="mt-5 inline-block text-sm font-medium text-electric-bright transition-colors hover:text-ink"
+            >
+              {SITE.email}
+            </a>
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-hairline/60 pt-8 sm:flex-row sm:items-center">
-          <p className="font-mono text-xs uppercase tracking-widest text-faint">
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-hairline/60 pt-8 sm:flex-row sm:items-center">
+          <p className="text-xs text-muted">
             © {year} {SITE.name}. All rights reserved.
           </p>
-          <p className="font-mono text-xs uppercase tracking-widest text-faint">
+          <p className="text-xs text-muted">
             Elvexify — Elevate Ideas. Engineer Possibilities.
           </p>
         </div>
       </div>
+
+      {/* the wordmark, set as large as the page allows */}
+      <p
+        aria-hidden
+        data-wordmark
+        className="footer-wordmark pointer-events-none mt-4 -mb-[0.8vw] select-none whitespace-nowrap text-center font-display text-[14vw] font-semibold leading-[0.8] tracking-[-0.055em]"
+      >
+        ELVEXIFY
+      </p>
     </footer>
   );
 }

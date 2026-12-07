@@ -1,73 +1,71 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import { Section } from "@/components/shared/Section";
-import { SectionHeading } from "@/components/shared/SectionHeading";
-import { Reveal } from "@/components/shared/Reveal";
-import { TECH_CATEGORIES, ALL_TECH } from "@/data/technologies";
+import { useEffect, useRef } from "react";
+import { ALL_TECH } from "@/data/technologies";
+import { gsap, ScrollTrigger } from "@/lib/motion";
 
+/**
+ * One thin band of the stack drifting sideways; scrolling pushes it.
+ * The tools behind each project are listed in its case study.
+ */
 export function Technologies() {
-  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const track = root.querySelector<HTMLElement>("[data-marquee-track]");
+      if (!track) return;
+      const tween = gsap.fromTo(track, { xPercent: 0 }, { xPercent: -50, duration: 50, ease: "none", repeat: -1 });
+      // start deep into the loop so scrolling up can run it backwards indefinitely
+      tween.totalTime(50 * 200);
+      const st = ScrollTrigger.create({
+        trigger: root,
+        start: "top bottom",
+        end: "bottom top",
+        onToggle: (self) => (self.isActive ? tween.play() : tween.pause()),
+        onUpdate: (self) => {
+          const dir = self.direction || 1;
+          const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 260, 8);
+          gsap.to(tween, { timeScale: boost * dir, duration: 0.25, overwrite: true });
+          gsap.to(tween, { timeScale: dir, duration: 1.4, delay: 0.25, overwrite: false });
+        },
+      });
+      return () => st.kill();
+    });
+    return () => mm.revert();
+  }, []);
 
   return (
-    <Section id="technologies" label="technologies" className="border-t border-hairline/40">
-      <Reveal>
-        <SectionHeading
-          eyebrow="Technology"
-          title="An Ecosystem, Not A Wall Of Logos."
-          description="We choose tools by fit, not fashion — and connect them into coherent systems across the stack."
-        />
-      </Reveal>
-
-      {/* category clusters */}
-      <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {TECH_CATEGORIES.map((cat, i) => (
-          <Reveal key={cat.id} delay={(i % 3) * 0.06}>
-            <motion.div
-              whileHover={reduce ? undefined : { y: -4 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="group relative h-full overflow-hidden rounded-2xl border border-hairline bg-surface/40 p-6 transition-colors duration-300 hover:border-electric/40 hover:bg-surface/60 sm:p-7"
-            >
-              <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-electric/10 blur-2xl opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-              <span className="font-mono text-[0.65rem] uppercase tracking-[0.25em] text-electric-bright">
-                {cat.label}
-              </span>
-              <p className="mt-2 text-sm text-muted">{cat.note}</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {cat.items.map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-lg border border-hairline bg-[rgb(var(--c-tint)/0.02)] px-3 py-1.5 text-sm text-ink-soft transition-colors duration-300 group-hover:border-electric/30"
-                  >
+    <section id="technologies" data-section="technologies" aria-labelledby="tech-title" className="relative py-10 sm:py-14">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <h2 id="tech-title" className="text-sm font-medium text-muted">
+          Tools we ship with
+        </h2>
+        <p className="sr-only">{ALL_TECH.join(", ")}</p>
+      </div>
+      <div
+        ref={ref}
+        aria-hidden
+        className="mt-4 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]"
+      >
+        <div className="flex w-max" data-marquee-track>
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0 items-center">
+              {ALL_TECH.map((t) => (
+                <span key={t} className="flex items-center">
+                  <span className="px-5 font-display text-3xl font-semibold leading-[1.2] tracking-[-0.03em] text-ink-soft sm:text-4xl lg:text-5xl">
                     {t}
                   </span>
-                ))}
-              </div>
-            </motion.div>
-          </Reveal>
-        ))}
-      </div>
-
-      {/* connectivity strip */}
-      <Reveal delay={0.1}>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-hairline bg-base/50 px-5 py-7 sm:gap-3 sm:px-8">
-          {ALL_TECH.map((t, i) => (
-            <span
-              key={t}
-              className="inline-flex items-center gap-2 font-mono text-xs text-faint"
-            >
-              <span className="inline-flex rounded-md border border-hairline bg-[rgb(var(--c-tint)/0.02)] px-2.5 py-1.5 text-ink-soft">
-                {t}
-              </span>
-              {i < ALL_TECH.length - 1 && (
-                <span className="text-electric/40" aria-hidden>
-                  ·
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-electric" />
                 </span>
-              )}
-            </span>
+              ))}
+            </div>
           ))}
         </div>
-      </Reveal>
-    </Section>
+      </div>
+    </section>
   );
 }

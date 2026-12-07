@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "export",
   // Allow the dev server to accept cross-origin requests from 127.0.0.1 in
   // addition to the default localhost. Values are bare hostnames/wildcard
   // patterns (NOT full URLs), matched against the request's Origin/Referer host.
