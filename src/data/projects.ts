@@ -56,21 +56,21 @@ export const PROJECTS: Project[] = [
       "Disease classification in under 1 second, at {{metric}} accuracy, with live confidence scores and diagnostic advice for farmers in the field.",
     screens: [
       {
-        src: "/projects/paddyai-detect.png",
+        src: "/projects/paddyai-detect.webp",
         kind: "phone",
         w: 173,
         h: 384,
         alt: "PaddyAI detection screen: a photo of a rice leaf with the result \"Leaf Blast\" and a short description of the fungal disease.",
       },
       {
-        src: "/projects/paddyai-dashboard.png",
+        src: "/projects/paddyai-dashboard.webp",
         kind: "phone",
         w: 173,
         h: 384,
         alt: "PaddyAI home screen with quick actions for detecting disease, marketplace, history and weather, and a count of total, healthy and diseased scans.",
       },
       {
-        src: "/projects/paddyai-auth.png",
+        src: "/projects/paddyai-auth.webp",
         kind: "phone",
         w: 173,
         h: 384,
@@ -103,9 +103,9 @@ export const PROJECTS: Project[] = [
     accent: "cyan",
     metricValue: "98%+",
     metricLabel: "disease classification accuracy",
-    logoUrl: "/projects/paddyai-logo.png",
-    coverImage: "/projects/paddyai-detect.png",
-    secondaryImage: "/projects/paddyai-dashboard.png",
+    logoUrl: "/projects/paddyai-logo.webp",
+    coverImage: "/projects/paddyai-detect.webp",
+    secondaryImage: "/projects/paddyai-dashboard.webp",
     previewType: "multi-mobile",
   },
   {
@@ -116,14 +116,14 @@ export const PROJECTS: Project[] = [
       "Student check-ins, monthly attendance reports and multi-tier supervisor evaluations are now {{metric}} digital.",
     screens: [
       {
-        src: "/projects/internintrack-attendance.png",
+        src: "/projects/internintrack-attendance.webp",
         kind: "web",
         w: 768,
         h: 413,
         alt: "InternIntrack attendance tracker showing a check-in and check-out card, an attendance summary with a 90% rate and a monthly calendar.",
       },
       {
-        src: "/projects/internintrack-dashboard.png",
+        src: "/projects/internintrack-dashboard.webp",
         kind: "web",
         w: 768,
         h: 413,
@@ -155,9 +155,9 @@ export const PROJECTS: Project[] = [
     accent: "electric",
     metricValue: "100%",
     metricLabel: "digital log & supervisor sign-off",
-    logoUrl: "/projects/internintrack-logo.png",
-    coverImage: "/projects/internintrack-attendance.png",
-    secondaryImage: "/projects/internintrack-dashboard.png",
+    logoUrl: "/projects/internintrack-logo.webp",
+    coverImage: "/projects/internintrack-attendance.webp",
+    secondaryImage: "/projects/internintrack-dashboard.webp",
     previewType: "web-dashboard",
   },
   {
@@ -168,7 +168,7 @@ export const PROJECTS: Project[] = [
       "Emergency alerts transmit in {{metric}}, with live GPS tracking, automated distress alerts and built-in pilgrimage guides.",
     screens: [
       {
-        src: "/projects/safehajj-app.png",
+        src: "/projects/safehajj-app.webp",
         kind: "phone",
         w: 231,
         h: 512,
@@ -200,8 +200,8 @@ export const PROJECTS: Project[] = [
     accent: "violet",
     metricValue: "<2s",
     metricLabel: "emergency alert transmission",
-    logoUrl: "/projects/safehajj-logo.png",
-    coverImage: "/projects/safehajj-app.png",
+    logoUrl: "/projects/safehajj-logo.webp",
+    coverImage: "/projects/safehajj-app.webp",
     previewType: "mobile-device",
   },
   {
@@ -212,14 +212,14 @@ export const PROJECTS: Project[] = [
       "Continuous 24/7 water quality analysis, with {{metric}} prediction confidence and automated threshold warnings.",
     screens: [
       {
-        src: "/projects/waterguard-dashboard.jpg",
+        src: "/projects/waterguard-dashboard.webp",
         kind: "phone",
         w: 270,
         h: 594,
         alt: "Smart WaterGuard dashboard showing pH 6.8, temperature 28.2 °C and TDS 967.8 ppm, with a machine-learning verdict of \"Safe\" at 98.8% confidence.",
       },
       {
-        src: "/projects/waterguard-history.jpg",
+        src: "/projects/waterguard-history.webp",
         kind: "phone",
         w: 270,
         h: 594,
@@ -251,9 +251,9 @@ export const PROJECTS: Project[] = [
     accent: "cyan",
     metricValue: "98.8%",
     metricLabel: "ML water safety prediction",
-    logoUrl: "/projects/waterguard-logo.png",
-    coverImage: "/projects/waterguard-dashboard.jpg",
-    secondaryImage: "/projects/waterguard-history.jpg",
+    logoUrl: "/projects/waterguard-logo.webp",
+    coverImage: "/projects/waterguard-dashboard.webp",
+    secondaryImage: "/projects/waterguard-history.webp",
     previewType: "multi-mobile",
   },
   {
@@ -264,7 +264,7 @@ export const PROJECTS: Project[] = [
       "Users identified threats with {{metric}}+ accuracy across simulated attack scenarios, and became measurably more vigilant.",
     screens: [
       {
-        src: "/projects/cyberguard-mockup.png",
+        src: "/projects/cyberguard-mockup.webp",
         kind: "mockup",
         w: 693,
         h: 426,
@@ -296,8 +296,8 @@ export const PROJECTS: Project[] = [
     accent: "electric",
     metricValue: "82.4%",
     metricLabel: "threat detection accuracy",
-    logoUrl: "/projects/cyberguard-logo.png",
-    coverImage: "/projects/cyberguard-mockup.png",
+    logoUrl: "/projects/cyberguard-logo.webp",
+    coverImage: "/projects/cyberguard-mockup.webp",
     previewType: "device-mockup",
   },
   {
@@ -308,7 +308,7 @@ export const PROJECTS: Project[] = [
       "Every step from participant check-in to certificate delivery and post-event feedback is automated, and organizers and jury rate it {{metric}}.",
     screens: [
       {
-        src: "/projects/signupgo-dashboard.png",
+        src: "/projects/signupgo-dashboard.webp",
         kind: "web",
         w: 760,
         h: 362,
@@ -340,8 +340,8 @@ export const PROJECTS: Project[] = [
     accent: "violet",
     metricValue: "5.0★",
     metricLabel: "organizer & jury satisfaction",
-    logoUrl: "/projects/signupgo-logo.jpg",
-    coverImage: "/projects/signupgo-dashboard.png",
+    logoUrl: "/projects/signupgo-logo.webp",
+    coverImage: "/projects/signupgo-dashboard.webp",
     previewType: "web-dashboard",
   },
   {
@@ -352,7 +352,7 @@ export const PROJECTS: Project[] = [
       "Customers see every product, price and the 2–3 day pre-order window in one place, then order in {{metric}} over WhatsApp, with delivery or pickup across Kapar and Klang.",
     screens: [
       {
-        src: "/projects/beeha-bakes.png",
+        src: "/projects/beeha-bakes.webp",
         kind: "web",
         w: 800,
         h: 500,
@@ -384,7 +384,7 @@ export const PROJECTS: Project[] = [
     metricValue: "1 tap",
     metricLabel: "from menu to WhatsApp order",
     logoUrl: "",
-    coverImage: "/projects/beeha-bakes.png",
+    coverImage: "/projects/beeha-bakes.webp",
     previewType: "web-dashboard",
     liveUrl: "https://beehabakes.elvexifysolution.online",
   },

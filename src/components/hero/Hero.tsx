@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Users } from "lucide-react";
 import { MagneticButton } from "@/components/shared/MagneticButton";
 import { engineState, gsap, SplitText } from "@/lib/motion";
@@ -11,8 +11,39 @@ const EngineCanvas = dynamic(() => import("./engine/EngineCanvas"), { ssr: false
 
 const STATS = ["6 Engineers", "Custom Software", "Web · Mobile · Data"];
 
+/** Phones and tablets: small screen or touch-first input. */
+const LIGHT_QUERY = "(max-width: 1023px), (pointer: coarse)";
+
 export function Hero() {
   const trackRef = useRef<HTMLElement>(null);
+  const [engineOn, setEngineOn] = useState(false);
+
+  // Desktop starts the engine right after first paint. Phones wait until the
+  // page has loaded and the main thread is idle, so three.js never competes
+  // with the headline, fonts and hydration for a mobile CPU and network.
+  useEffect(() => {
+    const start = () => setEngineOn(true);
+    // keep the CSS fallback glow hidden while the engine is on its way;
+    // EngineCanvas clears this if WebGL turns out to be unavailable
+    document.documentElement.dataset.engine ??= "pending";
+    if (!window.matchMedia(LIGHT_QUERY).matches) {
+      const raf = requestAnimationFrame(start);
+      return () => cancelAnimationFrame(raf);
+    }
+    let idle = 0;
+    let timer = 0;
+    const schedule = () => {
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(start, { timeout: 2500 });
+      else timer = window.setTimeout(start, 1200);
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (idle) window.cancelIdleCallback(idle);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -77,7 +108,7 @@ export function Hero() {
 
   return (
     <section ref={trackRef} id="home" className="hero-track relative">
-      <EngineCanvas />
+      {engineOn && <EngineCanvas />}
 
       {/* Shown only when WebGL is unavailable (html lacks data-engine) */}
       <div className="engine-fallback pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -161,8 +192,9 @@ export function Hero() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/logo/elvexify-icon.png"
+            src="/logo/elvexify-icon.webp"
             alt=""
+            loading="lazy"
             className="engine-fallback-mark mx-auto mb-10 w-[min(46vw,320px)]"
           />
           <p

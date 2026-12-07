@@ -273,13 +273,20 @@ export default function EngineCanvas() {
     if (!host) return;
 
     const reduced = prefersReducedMotion();
-    const count = window.innerWidth < 1024 ? 3200 : 8000;
+    // phones and tablets: fewer particles, lower resolution, a calmer frame rate
+    const light = window.matchMedia("(max-width: 1023px), (pointer: coarse)").matches;
+    const count = light ? 2000 : 8000;
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        alpha: true,
+        powerPreference: light ? "low-power" : "high-performance",
+      });
     } catch {
-      return; // no WebGL: the CSS fallback stays in place
+      delete document.documentElement.dataset.engine;
+      return; // no WebGL: the CSS fallback shows instead
     }
     renderer.setClearColor(0x000000, 0);
     host.appendChild(renderer.domElement);
@@ -343,7 +350,7 @@ export default function EngineCanvas() {
     let introStart = -1;
     const logo = new Image();
     logo.decoding = "async";
-    logo.src = "/logo/elvexify-icon.png";
+    logo.src = "/logo/elvexify-icon.webp";
     logo
       .decode()
       .then(() => {
@@ -385,7 +392,8 @@ export default function EngineCanvas() {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const small = w < 1024;
-      const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
+      // additive point sprites are fill-rate bound: phones render near 1x
+      const dpr = Math.min(window.devicePixelRatio || 1, light ? 1.25 : small ? 1.5 : 2);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -401,7 +409,7 @@ export default function EngineCanvas() {
         uniforms.uHeroScale.value = Math.min(2.2, visW * 0.62);
         uniforms.uHeroOffset.value.set(0, visH * 0.27, -0.6);
         uniforms.uHeroDim.value = 0.75;
-        uniforms.uSize.value = 2.1;
+        uniforms.uSize.value = light ? 2.4 : 2.1; // slightly larger points keep the sparser mark solid
         uniforms.uGridY.value = -1.5;
       } else {
         uniforms.uHeroScale.value = Math.min(3.6, visW * 0.34, visH * 0.68);
@@ -430,6 +438,15 @@ export default function EngineCanvas() {
     let last = performance.now();
     let running = false;
     const loop = (now: number) => {
+      // Phones: the slow idle drift runs at ~30fps; the intro and every scroll
+      // transition between states still get the full frame rate.
+      if (light && now - last < 30) {
+        const settled = uniforms.uIntro.value >= 1 && Math.abs(engineState.phase - uniforms.uPhase.value) < 0.01;
+        if (settled) {
+          raf = requestAnimationFrame(loop);
+          return;
+        }
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const k = 1 - Math.exp(-dt * 6);
