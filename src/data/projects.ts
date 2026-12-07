@@ -3,7 +3,9 @@ export interface Project {
   name: string;
   fullTitle: string;
   client: string;
-  category: "AI & Smart Agriculture" | "Enterprise Web Platform" | "IoT & Wearable Systems" | "IoT & Embedded ML" | "Cybersecurity & EdTech" | "Event & Academic Platform";
+  /** Team member id (see data/team.ts) who owns this project */
+  owner: string;
+  category: "AI & Smart Agriculture" | "Enterprise Web Platform" | "IoT & Wearable Systems" | "IoT & Embedded ML" | "Cybersecurity & EdTech" | "Event & Academic Platform" | "Small Business Website";
   filterCategory: "ai-ml" | "iot" | "web" | "mobile";
   summary: string;
   problem: string;
@@ -17,11 +19,65 @@ export interface Project {
   coverImage: string;
   secondaryImage?: string;
   previewType: "multi-mobile" | "web-dashboard" | "mobile-device" | "device-mockup";
+  /** Public address of the shipped product, when it is live */
+  liveUrl?: string;
+  /** The place this system actually runs; groups the Work section */
+  setting: SettingId;
+  /** One plain sentence, under ~70 characters */
+  whereItRuns: string;
+  /** Result sentence with the metric woven in; "{{metric}}" marks where metricValue goes */
+  resultText: string;
+  /** Real screenshots, shown at (never beyond) their intrinsic pixel size */
+  screens: Screen[];
 }
+
+export type SettingId = "field" | "campus" | "kitchen";
+
+export interface Screen {
+  src: string;
+  kind: "phone" | "web" | "mockup";
+  w: number;
+  h: number;
+  alt: string;
+}
+
+export const SETTINGS: { id: SettingId; title: string; blurb: string }[] = [
+  { id: "field", title: "In the field", blurb: "Hardware and on-device AI working outdoors, often offline." },
+  { id: "campus", title: "On campus", blurb: "Systems that replace paper and email for students, staff and juries." },
+  { id: "kitchen", title: "In a kitchen in Kapar", blurb: "A live storefront for a home bakery." },
+];
 
 export const PROJECTS: Project[] = [
   {
     id: "paddyai",
+    setting: "field",
+    whereItRuns: "On a farmer's phone in the paddy field, with no signal needed",
+    resultText:
+      "Disease classification in under 1 second, at {{metric}} accuracy, with live confidence scores and diagnostic advice for farmers in the field.",
+    screens: [
+      {
+        src: "/projects/paddyai-detect.png",
+        kind: "phone",
+        w: 173,
+        h: 384,
+        alt: "PaddyAI detection screen: a photo of a rice leaf with the result \"Leaf Blast\" and a short description of the fungal disease.",
+      },
+      {
+        src: "/projects/paddyai-dashboard.png",
+        kind: "phone",
+        w: 173,
+        h: 384,
+        alt: "PaddyAI home screen with quick actions for detecting disease, marketplace, history and weather, and a count of total, healthy and diseased scans.",
+      },
+      {
+        src: "/projects/paddyai-auth.png",
+        kind: "phone",
+        w: 173,
+        h: 384,
+        alt: "PaddyAI sign-up screen asking whether the user is a farmer or a supplier, with email and password fields.",
+      },
+    ],
+    owner: "aiman-hakimi",
     name: "PaddyAI",
     fullTitle: "AI-Powered Paddy Disease Detection & Monitoring System",
     client: "Smart Agriculture & Crop Health",
@@ -54,6 +110,27 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "internintrack",
+    setting: "campus",
+    whereItRuns: "Shared by students, lecturers and company supervisors",
+    resultText:
+      "Student check-ins, monthly attendance reports and multi-tier supervisor evaluations are now {{metric}} digital.",
+    screens: [
+      {
+        src: "/projects/internintrack-attendance.png",
+        kind: "web",
+        w: 768,
+        h: 413,
+        alt: "InternIntrack attendance tracker showing a check-in and check-out card, an attendance summary with a 90% rate and a monthly calendar.",
+      },
+      {
+        src: "/projects/internintrack-dashboard.png",
+        kind: "web",
+        w: 768,
+        h: 413,
+        alt: "InternIntrack student dashboard showing internship progress, skills learned, log submission counts and attendance totals.",
+      },
+    ],
+    owner: "haikal",
     name: "InternIntrack",
     fullTitle: "Digital Internship Monitoring & Management System",
     client: "Higher Education & Industry Placement",
@@ -85,6 +162,20 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "safehajj",
+    setting: "field",
+    whereItRuns: "On the wrist of elderly pilgrims during Hajj and Umrah",
+    resultText:
+      "Emergency alerts transmit in {{metric}}, with live GPS tracking, automated distress alerts and built-in pilgrimage guides.",
+    screens: [
+      {
+        src: "/projects/safehajj-app.png",
+        kind: "phone",
+        w: 231,
+        h: 512,
+        alt: "SafeHajj companion app home screen with a greeting, the Hijri date, a prayer time countdown and quick actions including a Umrah and Hajj guide.",
+      },
+    ],
+    owner: "azim",
     name: "SafeHajj",
     fullTitle: "Smart IoT Wearable for Pilgrim Location & Health Monitoring",
     client: "Hajj & Umrah Pilgrim Safety",
@@ -115,6 +206,27 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "waterguard",
+    setting: "field",
+    whereItRuns: "Submerged in freshwater fish ponds, reporting to a phone",
+    resultText:
+      "Continuous 24/7 water quality analysis, with {{metric}} prediction confidence and automated threshold warnings.",
+    screens: [
+      {
+        src: "/projects/waterguard-dashboard.jpg",
+        kind: "phone",
+        w: 270,
+        h: 594,
+        alt: "Smart WaterGuard dashboard showing pH 6.8, temperature 28.2 °C and TDS 967.8 ppm, with a machine-learning verdict of \"Safe\" at 98.8% confidence.",
+      },
+      {
+        src: "/projects/waterguard-history.jpg",
+        kind: "phone",
+        w: 270,
+        h: 594,
+        alt: "Smart WaterGuard history screen with a pH level line chart over time and average, minimum and maximum statistics.",
+      },
+    ],
+    owner: "ilyas",
     name: "Smart WaterGuard",
     fullTitle: "IoT & AI Water Quality Monitoring System",
     client: "Freshwater Aquaculture Operators",
@@ -146,6 +258,20 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "cyberguard",
+    setting: "campus",
+    whereItRuns: "In training sessions, as phishing and attack simulations",
+    resultText:
+      "Users identified threats with {{metric}}+ accuracy across simulated attack scenarios, and became measurably more vigilant.",
+    screens: [
+      {
+        src: "/projects/cyberguard-mockup.png",
+        kind: "mockup",
+        w: 693,
+        h: 426,
+        alt: "Three phones showing CyberGuard: a home screen with learning progress, a performance screen with 82.4% accuracy, and a URL scanner flagging a dangerous link.",
+      },
+    ],
+    owner: "aiman-junaidih",
     name: "CyberGuard",
     fullTitle: "Gamified Mobile Cybersecurity Learning & Defense Suite",
     client: "Cybersecurity Training & User Defense",
@@ -176,6 +302,20 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "signupgo",
+    setting: "campus",
+    whereItRuns: "Running registration, judging and certificates for academic events",
+    resultText:
+      "Every step from participant check-in to certificate delivery and post-event feedback is automated, and organizers and jury rate it {{metric}}.",
+    screens: [
+      {
+        src: "/projects/signupgo-dashboard.png",
+        kind: "web",
+        w: 760,
+        h: 362,
+        alt: "SignUpGo participant view of the Event Feedback page, listing two innovation expos with registration status, payment status and a star rating.",
+      },
+    ],
+    owner: "luqmanul",
     name: "SignUpGo",
     fullTitle: "Web-Based Conference & Innovation Management System",
     client: "Academic Conferences & Innovation Competitions",
@@ -206,30 +346,46 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "beeha-bakes",
-    name: "Beeha Bakes",
-    fullTitle: "Beeha Bakes Biscuits Ordering System",
-    client: "Home-Based Dessert Brand in Kapar, Selangor",
-    category: "Enterprise Web Platform",
+    setting: "kitchen",
+    whereItRuns: "On customers' phones, ending in a WhatsApp order",
+    resultText:
+      "Customers see every product, price and the 2–3 day pre-order window in one place, then order in {{metric}} over WhatsApp, with delivery or pickup across Kapar and Klang.",
+    screens: [
+      {
+        src: "/projects/beeha-bakes.png",
+        kind: "web",
+        w: 800,
+        h: 500,
+        alt: "BeehaBakes home page: the headline \"Sweet Moments, Made by BeehaBakes\" beside a rendered tray of brownie bites, with Order Now and View Our Menu buttons.",
+      },
+    ],
+    owner: "haikal",
+    name: "BeehaBakes",
+    fullTitle: "Storefront & WhatsApp Pre-Order Site for a Home Bakery",
+    client: "Home-based brownie bakery in Kapar, Selangor",
+    category: "Small Business Website",
     filterCategory: "web",
     summary:
-      "A warm, approachable online ordering experience for Beeha Bakes, a home-based dessert brand in Kapar, Selangor known for baking sweet brownie bites with love.",
+      "A live, mobile-first storefront for BeehaBakes, a home-based brownie bakery in Kapar, Selangor: the full menu with prices, real customer feedback, events and collaborations, and a four-step pre-order flow that ends in WhatsApp.",
     problem:
-      "Home-based dessert orders can become difficult to manage when customers have to rely on scattered messages to browse products, confirm availability, and arrange delivery or pickup.",
+      "Home-based dessert orders are hard to manage when customers rely on scattered messages to find products and prices, check the pre-order window, and arrange delivery or pickup.",
     solution:
-      "Designed a focused ordering interface that presents the brownie bites clearly, communicates the brand story, and guides customers toward menu browsing and pre-order checkout.",
+      "A scroll-animated one-page site with a priced menu, photo galleries, customer reviews and an events showcase, plus order buttons that open WhatsApp with the message already written.",
     result:
-      "A polished digital storefront that makes it easier for customers around Kapar and Klang to discover Beeha Bakes and place their next dessert order.",
+      "Customers see every product, price and the 2–3 day pre-order window in one place, then order in a single tap over WhatsApp, with delivery or pickup across Kapar and Klang.",
     technologies: [
       "Responsive Web Design",
-      "Product Catalog",
-      "Online Ordering",
-      "Delivery & Pickup Flow",
+      "Scroll Animation",
+      "Menu & Pricing",
+      "WhatsApp Pre-Order",
+      "Custom Domain",
     ],
     accent: "violet",
-    metricValue: "2–3d",
-    metricLabel: "pre-order turnaround",
+    metricValue: "1 tap",
+    metricLabel: "from menu to WhatsApp order",
     logoUrl: "",
     coverImage: "/projects/beeha-bakes.png",
     previewType: "web-dashboard",
+    liveUrl: "https://beehabakes.elvexifysolution.online",
   },
 ];

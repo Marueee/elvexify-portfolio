@@ -15,6 +15,8 @@ export interface Service {
   detail: string;
   icon: LucideIcon;
   tech: string[];
+  /** Project id (see data/projects.ts) that proves this service */
+  proof: string;
   /** short label for the accent diagram */
   diagram: string;
 }
@@ -22,6 +24,7 @@ export interface Service {
 export const SERVICES: Service[] = [
   {
     id: "custom-software",
+    proof: "safehajj",
     index: "01",
     title: "Custom Software Development",
     summary:
@@ -34,6 +37,7 @@ export const SERVICES: Service[] = [
   },
   {
     id: "web-apps",
+    proof: "signupgo",
     index: "02",
     title: "Web Application Development",
     summary: "Modern, scalable and responsive web platforms.",
@@ -45,6 +49,7 @@ export const SERVICES: Service[] = [
   },
   {
     id: "mobile-apps",
+    proof: "paddyai",
     index: "03",
     title: "Mobile Application Development",
     summary: "Cross-platform mobile experiences designed for real-world users.",
@@ -56,6 +61,7 @@ export const SERVICES: Service[] = [
   },
   {
     id: "automation",
+    proof: "internintrack",
     index: "04",
     title: "Business Process Automation",
     summary: "Transform manual processes into streamlined digital workflows.",
@@ -67,6 +73,7 @@ export const SERVICES: Service[] = [
   },
   {
     id: "data-dashboards",
+    proof: "waterguard",
     index: "05",
     title: "Data & Dashboard Solutions",
     summary: "Transform business data into useful dashboards, insights and reporting.",

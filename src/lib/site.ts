@@ -12,10 +12,9 @@ export const SITE = {
 
 export const NAV_LINKS = [
   { label: "Home", href: "#home" },
+  { label: "Work", href: "#projects" },
   { label: "Services", href: "#services" },
-  { label: "Solutions", href: "#solutions" },
-  { label: "Projects", href: "#projects" },
-  { label: "About", href: "#about" },
+  { label: "Process", href: "#process" },
   { label: "Team", href: "#team" },
   { label: "Contact", href: "#contact" },
 ] as const;

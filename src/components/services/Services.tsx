@@ -1,87 +1,94 @@
-"use client";
-
-import { motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDownRight } from "lucide-react";
 import { Section } from "@/components/shared/Section";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Reveal } from "@/components/shared/Reveal";
+import { ProjectLink } from "@/components/shared/ProjectLink";
 import { SERVICES } from "@/data/services";
+import { PROJECTS } from "@/data/projects";
+import { cn } from "@/lib/cn";
+import { DataDiagram, FlowDiagram, MobileDiagram, SystemDiagram, WebDiagram } from "./Diagrams";
 
+const DIAGRAMS: Record<string, () => React.JSX.Element> = {
+  "custom-software": SystemDiagram,
+  "web-apps": WebDiagram,
+  "mobile-apps": MobileDiagram,
+  automation: FlowDiagram,
+  "data-dashboards": DataDiagram,
+};
+
+/**
+ * Five services as a bento: custom software, the broadest, stands tall; each
+ * tile draws the shape of its work and links to the project that proves it.
+ */
 export function Services() {
-  const reduce = useReducedMotion();
-
   return (
-    <Section id="services" label="services" className="border-t border-hairline/40">
+    <Section id="services" label="services">
       <Reveal>
-        <SectionHeading
-          eyebrow="Services"
-          title="Capabilities Built Around Real Engineering."
-          description="Not a menu of generic offerings — each service is a discipline we practise end to end, from first conversation to production."
-        />
+        <SectionHeading title="What we build." description="Each service links to a project where we already did it." />
       </Reveal>
 
-      <div className="mt-14 grid gap-px overflow-hidden rounded-3xl border border-hairline bg-hairline grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
+      <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         {SERVICES.map((s, i) => {
           const Icon = s.icon;
+          const Diagram = DIAGRAMS[s.id];
+          const proof = PROJECTS.find((p) => p.id === s.proof);
+          const tall = i === 0;
           return (
             <Reveal
+              as="li"
               key={s.id}
-              delay={(i % 3) * 0.06}
-              as="div"
-              className="group relative bg-base/80 p-px"
+              delay={i * 0.06}
+              className={cn("h-full", tall && "sm:col-span-2 lg:col-span-1 lg:row-span-2")}
             >
-              <motion.article
-                initial={false}
-                whileHover={reduce ? undefined : { y: -4 }}
-                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className="group relative flex h-full flex-col gap-4 bg-base p-7 transition-colors duration-300 hover:bg-surface/60 sm:p-8"
-              >
-                <div className="flex items-start justify-between">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-hairline bg-[rgb(var(--c-tint)/0.02)] text-electric-bright transition-all duration-300 group-hover:border-electric/50 group-hover:bg-electric/10">
-                    <Icon className="h-6 w-6 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3" />
-                  </span>
-                  <span className="font-mono text-sm text-faint">{s.index}</span>
-                </div>
-
-                <h3 className="font-display text-xl font-semibold text-ink sm:text-[1.35rem]">
-                  {s.title}
-                </h3>
-
-                <p className="text-sm leading-relaxed text-muted">{s.summary}</p>
-
-                {/* expanding detail */}
-                <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-out group-hover:grid-rows-[1fr]">
-                  <div className="overflow-hidden">
-                    <p className="pb-4 pt-1 text-sm leading-relaxed text-ink-soft">
-                      {s.detail}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {s.tech.map((t) => (
-                        <span
-                          key={t}
-                          className="rounded-md border border-hairline bg-[rgb(var(--c-tint)/0.02)] px-2.5 py-1 font-mono text-[0.65rem] uppercase tracking-wider text-cyan"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
+              <div className="svc-tile group flex h-full flex-col rounded-2xl border border-hairline bg-surface/35 p-4 transition-colors duration-500 hover:border-electric/40 hover:bg-surface/60 sm:p-6">
+                {Diagram && (
+                  <div
+                    className={cn(
+                      "hidden text-electric-bright/85 transition-colors duration-500 group-hover:text-electric-bright sm:block",
+                      tall ? "h-40 lg:mb-6 lg:min-h-[15rem] lg:flex-1" : "h-32"
+                    )}
+                  >
+                    <Diagram />
                   </div>
-                </div>
+                )}
 
-                {/* subtle accent line that grows on hover */}
-                <div className="mt-auto pt-4">
-                  <div className="h-px w-full bg-hairline" />
-                  <div className="h-px w-0 bg-gradient-to-r from-electric to-violet transition-all duration-500 group-hover:w-full" />
+                <div className="flex items-center gap-3 sm:mt-5 sm:block">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-hairline text-electric-bright sm:hidden">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <h3
+                    className={cn(
+                      "font-display font-semibold leading-snug tracking-[-0.02em] text-ink",
+                      tall ? "text-xl sm:text-2xl" : "text-lg sm:text-xl"
+                    )}
+                  >
+                    {s.title}
+                  </h3>
                 </div>
+                <p className="mt-2 hidden text-sm leading-relaxed text-muted sm:mb-5 sm:block">{s.summary}</p>
 
-                <span className="pointer-events-none absolute right-6 top-6 text-faint opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                  <ArrowUpRight className="h-4 w-4" />
-                </span>
-              </motion.article>
+                {proof && (
+                  <ProjectLink
+                    id={proof.id}
+                    className="group/proof mt-4 flex items-center justify-between gap-2 border-t border-hairline/60 pt-4 text-sm sm:mt-auto"
+                  >
+                    <span className="min-w-0 truncate">
+                      <span className="text-muted">Proof: </span>
+                      <span className="font-medium text-ink transition-colors group-hover/proof:text-electric-bright">
+                        {proof.name} · {proof.metricValue}
+                      </span>
+                    </span>
+                    <ArrowDownRight
+                      className="h-4 w-4 shrink-0 text-muted transition-transform duration-300 group-hover/proof:translate-x-0.5 group-hover/proof:translate-y-0.5 group-hover/proof:text-electric-bright"
+                      aria-hidden
+                    />
+                  </ProjectLink>
+                )}
+              </div>
             </Reveal>
           );
         })}
-      </div>
+      </ul>
     </Section>
   );
 }
