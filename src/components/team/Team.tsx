@@ -42,60 +42,88 @@ export function Team() {
     const q = gsap.utils.selector(stage);
     const reduce = prefersReducedMotion();
     const chars = charsRef.current;
+    let teardown = () => {};
 
-    const splits = gsap.utils.toArray<HTMLElement>("[data-word]", words).map((el) => {
-      const split = SplitText.create(el, { type: "chars,lines", mask: "lines" });
-      chars.set(el.dataset.word!, split.chars);
-      if (el.dataset.word !== "idle") gsap.set(split.chars, { yPercent: 110 });
-      return split;
-    });
+    const setUp = () => {
+      const splits = gsap.utils.toArray<HTMLElement>("[data-word]", words).map((el) => {
+        const split = SplitText.create(el, { type: "chars,lines", mask: "lines" });
+        chars.set(el.dataset.word!, split.chars);
+        if (el.dataset.word !== "idle") gsap.set(split.chars, { yPercent: 110 });
+        return split;
+      });
+      words.dataset.ready = ""; // from here on the split letters do the hiding
 
-    const ctx = gsap.context(() => {
-      if (reduce) {
-        entered.current = true;
-        return;
-      }
-      gsap.set(q("[data-fig-img]"), { yPercent: 78, filter: "blur(10px)" });
-      gsap.set(q("[data-horizon]"), { scaleX: 0 });
-      gsap.set(q("[data-tag]"), { autoAlpha: 0, y: 10 });
-      gsap.set(q("[data-floor]"), { autoAlpha: 0 });
-      gsap.set(charsRef.current.get("idle") ?? [], { yPercent: 110 });
+      const ctx = gsap.context(() => {
+        if (reduce) {
+          entered.current = true;
+          return;
+        }
+        // reached before the scripts were: leave everyone standing where they are
+        if (stage.getBoundingClientRect().top < window.innerHeight * 0.78) {
+          entered.current = true;
+          return;
+        }
+        const wide = isWide(); // phones skip the filters: six blurred portraits drop frames
+        gsap.set(q("[data-fig-img]"), { yPercent: 78, ...(wide && { filter: "blur(10px)" }) });
+        gsap.set(q("[data-horizon]"), { scaleX: 0 });
+        gsap.set(q("[data-tag]"), { autoAlpha: 0, y: 10 });
+        gsap.set(q("[data-floor]"), { autoAlpha: 0 });
+        gsap.set(charsRef.current.get("idle") ?? [], { yPercent: 110 });
 
-      // order of arrival: from the middle of the line outward
-      const order = TEAM.map((_, i) => i).sort((a, b) => Math.abs(a - MID) - Math.abs(b - MID));
-      const imgs = q("[data-fig-img]");
-      const tags = q("[data-tag]");
+        // order of arrival: from the middle of the line outward
+        const order = TEAM.map((_, i) => i).sort((a, b) => Math.abs(a - MID) - Math.abs(b - MID));
+        const imgs = q("[data-fig-img]");
+        const tags = q("[data-tag]");
 
-      gsap
-        .timeline({
-          scrollTrigger: { trigger: stage, start: "top 78%", once: true },
-          onComplete: () => {
-            entered.current = true;
-          },
-        })
-        .to(q("[data-horizon]"), { scaleX: 1, duration: 1.1, ease: "expo.inOut" }, 0)
-        .to(q("[data-floor]"), { autoAlpha: 1, duration: 1.2, ease: "power1.out" }, 0.35)
-        .to(charsRef.current.get("idle") ?? [], { yPercent: 0, duration: 1, stagger: 0.025, ease: EASE_OUT }, 0.3)
-        .to(
-          order.map((i) => imgs[i]),
-          { yPercent: 0, filter: "blur(0px)", duration: 1.4, stagger: 0.11, ease: EASE_OUT },
-          0.45
-        )
-        .to(order.map((i) => tags[i]), { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.08, ease: EASE_OUT }, 1.0)
-        // one pass of light across the line as everyone arrives
-        .fromTo(
-          q("[data-sweep]"),
-          { xPercent: -120, autoAlpha: 1 },
-          { xPercent: 120, duration: 1.6, ease: "power2.inOut" },
-          0.9
-        )
-        .set(q("[data-sweep]"), { autoAlpha: 0 });
-    }, stage);
+        gsap
+          .timeline({
+            scrollTrigger: { trigger: stage, start: "top 78%", once: true },
+            onComplete: () => {
+              entered.current = true;
+            },
+          })
+          .to(q("[data-horizon]"), { scaleX: 1, duration: 1.1, ease: "expo.inOut" }, 0)
+          .to(q("[data-floor]"), { autoAlpha: 1, duration: 1.2, ease: "power1.out" }, 0.35)
+          .to(charsRef.current.get("idle") ?? [], { yPercent: 0, duration: 1, stagger: 0.025, ease: EASE_OUT }, 0.3)
+          .to(
+            order.map((i) => imgs[i]),
+            { yPercent: 0, ...(wide && { filter: "blur(0px)" }), duration: 1.4, stagger: 0.11, ease: EASE_OUT },
+            0.45
+          )
+          .to(order.map((i) => tags[i]), { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.08, ease: EASE_OUT }, 1.0)
+          // one pass of light across the line as everyone arrives
+          .fromTo(
+            q("[data-sweep]"),
+            { xPercent: -120, autoAlpha: 1 },
+            { xPercent: 120, duration: 1.6, ease: "power2.inOut" },
+            0.9
+          )
+          .set(q("[data-sweep]"), { autoAlpha: 0 });
+      }, stage);
+
+      teardown = () => {
+        ctx.revert();
+        splits.forEach((s) => s.revert());
+        chars.clear();
+        delete words.dataset.ready;
+      };
+    };
+
+    // splitting seven names and posing six people is work the first paint
+    // shouldn't wait for: do it when the stage is about a screen away
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        setUp();
+      },
+      { rootMargin: "100% 0px" }
+    );
+    io.observe(stage);
 
     return () => {
-      ctx.revert();
-      splits.forEach((s) => s.revert());
-      chars.clear();
+      io.disconnect();
+      teardown();
     };
   }, []);
 
@@ -198,8 +226,8 @@ export function Team() {
       gsap.to(fig, {
         x: part,
         scale: on ? 1.06 : 1,
-        filter: dim ? "grayscale(1) brightness(0.72)" : "grayscale(0) brightness(1)",
-        opacity: dim ? 0.78 : 1,
+        ...(wide && { filter: dim ? "grayscale(1) brightness(0.72)" : "grayscale(0) brightness(1)" }),
+        opacity: dim ? (wide ? 0.78 : 0.45) : 1,
         duration: 0.75 * d,
         ease: EASE_OUT,
         overwrite: "auto",
@@ -291,7 +319,7 @@ export function Team() {
         <div
           ref={wordsRef}
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 grid place-items-center"
+          className="team-words pointer-events-none absolute inset-x-0 top-0 z-0 grid place-items-center"
         >
           {[["idle", IDLE_WORD, "idle"] as const, ...TEAM.map((m) => [m.id, m.short, m.accent] as const)].map(([key, text, accent]) => (
             <div

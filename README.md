@@ -2,7 +2,7 @@
 
 Premium, dark, technical portfolio site for **Elvexify**, a 6-engineer software
 solutions company. Built with Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
-+ Motion + Lucide icons.
++ GSAP + Lenis + Lucide icons.
 
 ## Run it
 

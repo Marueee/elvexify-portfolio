@@ -18,7 +18,7 @@ export function Technologies() {
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const track = root.querySelector<HTMLElement>("[data-marquee-track]");
       if (!track) return;
-      const tween = gsap.fromTo(track, { xPercent: 0 }, { xPercent: -50, duration: 50, ease: "none", repeat: -1 });
+      const tween = gsap.fromTo(track, { xPercent: 0 }, { xPercent: -50, duration: 50, ease: "none", repeat: -1, paused: true });
       // start deep into the loop so scrolling up can run it backwards indefinitely
       tween.totalTime(50 * 200);
       const st = ScrollTrigger.create({

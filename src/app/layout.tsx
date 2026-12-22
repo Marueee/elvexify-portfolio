@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import { REVEAL_SCRIPT } from "@/components/shared/Reveal";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -102,7 +103,10 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('elvexify-theme');var m=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='light'||(!t&&!m)){document.documentElement.classList.add('light');}}catch(e){}document.documentElement.classList.add('js');",
+              "try{var t=localStorage.getItem('elvexify-theme');var m=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='light'||(!t&&!m)){document.documentElement.classList.add('light');}}catch(e){}document.documentElement.classList.add('js');" +
+              // An app script that fails to load (dropped mobile connection) would leave
+              // the motion styles waiting forever: fall back to the plain, readable page.
+              "addEventListener('error',function(e){var d=document.documentElement,s=e.target;if(s&&s.tagName==='SCRIPT'&&!('ready' in d.dataset)){d.classList.remove('js');}},true);",
           }}
         />
         <a
@@ -112,6 +116,7 @@ export default function RootLayout({
           Skip to content
         </a>
         {children}
+        <script dangerouslySetInnerHTML={{ __html: REVEAL_SCRIPT }} />
       </body>
     </html>
   );

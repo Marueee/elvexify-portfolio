@@ -171,6 +171,9 @@ function Screens({ p }: { p: Project }) {
   );
 }
 
+/** The small square crop of a screenshot (see scripts/optimize-images.cjs). */
+const thumbOf = (src: string) => src.replace(/\.webp$/, "-thumb.webp");
+
 /** A crop of the project's own first screen: its face in the index, strip and Next control. */
 function Thumb({ p, size, round = false }: { p: Project; size: number; round?: boolean }) {
   const s = p.screens[0];
@@ -185,7 +188,7 @@ function Thumb({ p, size, round = false }: { p: Project; size: number; round?: b
       {s && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={s.src}
+          src={thumbOf(s.src)}
           alt=""
           loading="lazy"
           decoding="async"

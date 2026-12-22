@@ -29,6 +29,21 @@ export function lockScroll(locked: boolean) {
   else lenis?.start();
 }
 
+/**
+ * Go to a section from an overlay that is closing. The page is still locked
+ * while the tap is handled, so a plain anchor's scroll is dropped or cut short:
+ * wait for the unlock to land, then scroll.
+ */
+export function scrollToSection(hash: string) {
+  window.setTimeout(() => {
+    const el = document.querySelector<HTMLElement>(hash);
+    if (!el) return;
+    history.pushState(null, "", hash);
+    if (lenis) lenis.scrollTo(el);
+    else el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, 60);
+}
+
 export function prefersReducedMotion() {
   return (
     typeof window !== "undefined" &&

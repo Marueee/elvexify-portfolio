@@ -96,13 +96,31 @@ body {
   background-color: var(--color-base);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Fixed to the screen at its full height, address bar hidden, so nothing behind
+   the page resizes while the bar slides in and out on phones. */
+.screen-fixed,
+body::before {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+}
+
+/* The page glow. Its own layer rather than `background-attachment: fixed`,
+   which makes phones repaint the whole page on every scroll frame. */
+body::before {
+  content: "";
+  z-index: -20;
+  pointer-events: none;
   background-image:
     radial-gradient(1100px 700px at 78% -8%, rgba(43, 91, 255, 0.14), transparent 60%),
     radial-gradient(900px 600px at 8% 6%, rgba(123, 91, 255, 0.1), transparent 55%);
-  background-attachment: fixed;
-  overflow-x: hidden;
 }
-.light body {
+.light body::before {
   background-image:
     radial-gradient(1100px 700px at 78% -8%, rgba(43, 91, 255, 0.08), transparent 60%),
     radial-gradient(900px 600px at 8% 6%, rgba(123, 91, 255, 0.06), transparent 55%);
@@ -287,9 +305,10 @@ body {
     margin-top: calc(-42vh - 6rem);
   }
 }
-/* WebGL fallbacks: visible only when the engine failed to start */
-[data-engine] .engine-fallback,
-[data-engine] .engine-fallback-mark {
+/* WebGL fallbacks: with JS they stay out of the way (undownloaded and unpainted)
+   until EngineCanvas reports that the device has no WebGL */
+.js:not([data-engine="off"]) .engine-fallback,
+.js:not([data-engine="off"]) .engine-fallback-mark {
   display: none;
 }
 
@@ -370,6 +389,20 @@ body {
    No JS required, so above-the-fold content is never hidden. */
 .fade-up {
   animation: fade-up 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Phones: the words are readable from the first frame and only settle into
+   place, instead of holding a slow connection's first paint invisible. */
+@keyframes settle {
+  from { transform: translateY(14px); }
+  to { transform: none; }
+}
+@media (max-width: 1023px) {
+  .fade-up {
+    animation-name: settle;
+    animation-duration: 0.6s;
+    animation-delay: 0s !important; /* the stagger is set inline */
+  }
 }
 
 @keyframes fade-in {
@@ -476,6 +509,8 @@ body {
 }
 .team-hit { cursor: pointer; }
 .team-hit:focus-visible { outline: 2px solid var(--color-electric-bright); outline-offset: 4px; }
+/* the names share one spot: only the group's shows until the scripts take over */
+.team-words:not([data-ready]) .team-word:not([data-word="idle"]) { visibility: hidden; }
 /* the name sits above the heads, its lower edge tucked behind their hair */
 .team-word[data-accent="idle"] { color: rgb(var(--c-tint) / 0.2); }
 .team-word[data-accent="electric"] { color: var(--color-electric-bright); }
@@ -638,3 +673,14 @@ body {
 /* ---- Work: text links in the electric family, AA in both themes ---- */
 .work-link { color: var(--color-electric-bright); }
 .light .work-link { color: var(--color-electric); }
+
+/* ---- Navbar: the pill that marks the current section, and the phone menu ---- */
+.nav-pill {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s;
+}
+.mobile-menu { animation: menu-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.mobile-menu[data-open="false"] { animation: menu-out 0.2s ease-in both; }
+.mobile-menu-item { animation: menu-item-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes menu-out { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes menu-item-in { from { opacity: 0; transform: translateX(-16px); } }

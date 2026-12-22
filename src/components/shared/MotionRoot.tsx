@@ -1,21 +1,32 @@
 "use client";
 
 import { useEffect } from "react";
-import Lenis from "lenis";
+import type Lenis from "lenis";
 import { EASE_OUT, engineState, gsap, prefersReducedMotion, ScrollTrigger, setLenis, SplitText } from "@/lib/motion";
+
+/** Not yet scrolled to: anything already on screen keeps what the visitor is reading. */
+const isBelowFold = (el: Element) => el.getBoundingClientRect().top > window.innerHeight * 0.88;
 
 /**
  * Site-wide motion: Lenis smooth scrolling driven by GSAP's ticker, and the
  * quiet supporting reveals that sit under the hero's engine sequence.
+ * Swiping stays native on touch, but links there still go through Lenis: a
+ * native smooth scroll is cut short whenever ScrollTrigger re-measures.
  * Mounted last in the page so every section exists when it runs.
  */
 export function MotionRoot() {
   useEffect(() => {
     let lenis: Lenis | null = null;
+    let disposed = false;
     const tick = (time: number) => lenis?.raf(time * 1000);
 
-    if (!prefersReducedMotion()) {
-      lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.95, anchors: true });
+    // from here on a script that fails to load no longer takes the page's motion down
+    document.documentElement.dataset.ready = "";
+
+    const startLenis = async () => {
+      const { default: LenisScroll } = await import("lenis");
+      if (disposed) return;
+      lenis = new LenisScroll({ lerp: 0.085, wheelMultiplier: 0.95, anchors: true });
       setLenis(lenis);
       if (process.env.NODE_ENV !== "production") {
         (window as unknown as { __lenis?: Lenis }).__lenis = lenis; // dev-only test handle
@@ -24,12 +35,13 @@ export function MotionRoot() {
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
-    }
+    };
+    if (!prefersReducedMotion()) startLenis().catch(() => {}); // native scrolling still works
 
     const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
+    const setUpReveals = () => mm.add("(prefers-reduced-motion: no-preference)", () => {
       // Section headings: each line rises out of its own mask
-      const splits = gsap.utils.toArray<HTMLElement>("[data-split]").map((el) =>
+      const splits = gsap.utils.toArray<HTMLElement>("[data-split]").filter(isBelowFold).map((el) =>
         SplitText.create(el, {
           type: "lines",
           mask: "lines",
@@ -117,6 +129,11 @@ export function MotionRoot() {
       return () => [...splits, ...wordSplits].forEach((s) => s.revert());
     });
 
+    // Measuring every section takes a phone long enough to feel; let the page
+    // answer its first touches before that. All of it sits below the fold.
+    const idle = window.requestIdleCallback?.(setUpReveals, { timeout: 1000 });
+    const timer = idle === undefined ? window.setTimeout(setUpReveals, 200) : undefined;
+
     // Layout shifts (project filters, late images) move every trigger below them
     let pending = 0;
     const ro = new ResizeObserver(() => {
@@ -126,6 +143,9 @@ export function MotionRoot() {
     ro.observe(document.body);
 
     return () => {
+      disposed = true;
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      window.clearTimeout(timer);
       ro.disconnect();
       cancelAnimationFrame(pending);
       mm.revert();

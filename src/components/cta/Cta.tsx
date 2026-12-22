@@ -118,7 +118,7 @@ export function Cta() {
             e.preventDefault();
             window.location.href = mailto;
           }}
-          className="rounded-2xl border border-hairline bg-surface/75 p-5 shadow-[0_30px_80px_-40px_rgb(43_91_255/0.55)] backdrop-blur-md sm:p-8"
+          className="rounded-2xl border border-hairline bg-surface/90 p-5 shadow-[0_30px_80px_-40px_rgb(43_91_255/0.55)] sm:p-8 lg:bg-surface/75 lg:backdrop-blur-md"
         >
           <fieldset>
             <legend className="font-display text-xl font-semibold tracking-[-0.02em] text-ink">
