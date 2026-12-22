@@ -6,7 +6,7 @@ import { ArrowRight, Users } from "lucide-react";
 import { MagneticButton } from "@/components/shared/MagneticButton";
 import { engineState, gsap, SplitText } from "@/lib/motion";
 
-// three.js only ever runs in the browser, and only after first paint
+// WebGL only ever runs in the browser, and only after first paint
 const EngineCanvas = dynamic(() => import("./engine/EngineCanvas"), { ssr: false });
 
 const STATS = ["6 Engineers", "Custom Software", "Web · Mobile · Data"];
@@ -19,13 +19,10 @@ export function Hero() {
   const [engineOn, setEngineOn] = useState(false);
 
   // Desktop starts the engine right after first paint. Phones wait until the
-  // page has loaded and the main thread is idle, so three.js never competes
+  // page has loaded and the main thread is idle, so the engine never competes
   // with the headline, fonts and hydration for a mobile CPU and network.
   useEffect(() => {
     const start = () => setEngineOn(true);
-    // keep the CSS fallback glow hidden while the engine is on its way;
-    // EngineCanvas clears this if WebGL turns out to be unavailable
-    document.documentElement.dataset.engine ??= "pending";
     if (!window.matchMedia(LIGHT_QUERY).matches) {
       const raf = requestAnimationFrame(start);
       return () => cancelAnimationFrame(raf);
@@ -55,6 +52,9 @@ export function Hero() {
       const caption = q("[data-caption]")[0] as HTMLElement | undefined;
       const split = caption ? SplitText.create(caption, { type: "words", mask: "words" }) : null;
 
+      // blurring the copy on every scroll frame is too much for a phone GPU
+      const blur = window.matchMedia(LIGHT_QUERY).matches ? {} : { filter: "blur(10px)" };
+
       engineState.phase = 0;
       engineState.fade = 1;
 
@@ -72,7 +72,7 @@ export function Hero() {
       tl.to(q("[data-cue]"), { autoAlpha: 0, duration: 0.05 }, 0.02)
         .to(
           q("[data-s0]"),
-          { yPercent: -40, autoAlpha: 0, filter: "blur(10px)", stagger: 0.012, duration: 0.14, ease: "power2.in" },
+          { yPercent: -40, autoAlpha: 0, ...blur, stagger: 0.012, duration: 0.14, ease: "power2.in" },
           0.08
         )
         .to(engineState, { phase: 1, duration: 0.16, ease: "power1.inOut" }, 0.1)
@@ -110,7 +110,7 @@ export function Hero() {
     <section ref={trackRef} id="home" className="hero-track relative">
       {engineOn && <EngineCanvas />}
 
-      {/* Shown only when WebGL is unavailable (html lacks data-engine) */}
+      {/* Shown only when WebGL is unavailable (html has data-engine="off") */}
       <div className="engine-fallback pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute left-[62%] top-[30%] h-[460px] w-[460px] -translate-x-1/2 rounded-full bg-electric/14 blur-[120px]" />
         <div className="absolute right-[8%] top-[12%] h-[300px] w-[300px] rounded-full bg-violet/12 blur-[110px]" />
@@ -122,7 +122,7 @@ export function Hero() {
           <div className="flex max-w-2xl flex-col items-start text-left">
             <div data-s0>
               <span
-                className="fade-up inline-flex items-center gap-2.5 rounded-full border border-hairline bg-[rgb(var(--c-tint)/0.03)] px-4 py-1.5 font-mono text-[0.68rem] uppercase tracking-[0.22em] text-ink-soft backdrop-blur-sm"
+                className="fade-up inline-flex items-center gap-2.5 rounded-full border border-hairline bg-[rgb(var(--c-tint)/0.03)] px-4 py-1.5 font-mono text-[0.68rem] uppercase tracking-[0.22em] text-ink-soft lg:backdrop-blur-sm"
                 style={{ animationDelay: "0.05s" }}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-cyan animate-pulse-dot" />

@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  motion,
-  useReducedMotion,
-  useMotionValue,
-  useSpring,
-} from "motion/react";
-import { useRef, type ReactNode, type MouseEvent } from "react";
+import { useRef, type ReactNode, type PointerEvent } from "react";
 import { cn } from "@/lib/cn";
+import { gsap, prefersReducedMotion } from "@/lib/motion";
 
 interface MagneticButtonProps {
   children: ReactNode;
@@ -34,32 +29,31 @@ export function MagneticButton({
   className,
   ariaLabel,
 }: MagneticButtonProps) {
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLAnchorElement>(null);
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const x = useSpring(mx, { stiffness: 220, damping: 18 });
-  const y = useSpring(my, { stiffness: 220, damping: 18 });
+  // set up on the first mouse move, so touch screens never pay for it
+  const pull = useRef<{ x: gsap.QuickToFunc; y: gsap.QuickToFunc } | null>(null);
 
-  function handleMove(e: MouseEvent) {
-    if (reduce || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    mx.set((e.clientX - (r.left + r.width / 2)) * 0.28);
-    my.set((e.clientY - (r.top + r.height / 2)) * 0.4);
+  function handleMove(e: PointerEvent<HTMLAnchorElement>) {
+    if (e.pointerType !== "mouse" || prefersReducedMotion()) return;
+    const el = e.currentTarget;
+    pull.current ??= {
+      x: gsap.quickTo(el, "x", { duration: 0.5, ease: "power3.out" }),
+      y: gsap.quickTo(el, "y", { duration: 0.5, ease: "power3.out" }),
+    };
+    const r = el.getBoundingClientRect();
+    pull.current.x((e.clientX - (r.left + r.width / 2)) * 0.28);
+    pull.current.y((e.clientY - (r.top + r.height / 2)) * 0.4);
   }
   function reset() {
-    mx.set(0);
-    my.set(0);
+    pull.current?.x(0);
+    pull.current?.y(0);
   }
 
   return (
-    <motion.a
-      ref={ref}
+    <a
       href={href}
       onClick={onClick}
-      onMouseMove={handleMove}
-      onMouseLeave={reset}
-      style={{ x, y }}
+      onPointerMove={handleMove}
+      onPointerLeave={reset}
       aria-label={ariaLabel}
       className={cn(
         "group relative inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-colors duration-300 sm:px-7 sm:py-3.5",
@@ -68,6 +62,6 @@ export function MagneticButton({
       )}
     >
       {children}
-    </motion.a>
+    </a>
   );
 }

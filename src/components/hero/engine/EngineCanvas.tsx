@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import * as THREE from "three";
 import { engineState, prefersReducedMotion } from "@/lib/motion";
 
 /* ------------------------------------------------------------------
@@ -15,21 +14,40 @@ import { engineState, prefersReducedMotion } from "@/lib/motion";
      2  blueprint an engineering grid floor running toward the viewer
      3  field     dispersed ambient points that stay behind the page
 
+   It is one draw call, so it talks to WebGL directly: a 3D library here would
+   cost phones more download than the rest of the page's own code.
+
    Page scroll timelines write engineState.phase / .fade; this component
    only reads it, eases toward it, and renders.
    ------------------------------------------------------------------ */
 
-const ELECTRIC_BRIGHT = new THREE.Color("#4f7bff");
-const VIOLET = new THREE.Color("#7b5bff");
-const CYAN = new THREE.Color("#22d3ee");
-const INK = new THREE.Color("#b7c0e6");
+type RGB = [number, number, number];
+
+/** "#rrggbb" to linear-light RGB, the space the shader blends in. */
+function linear(hex: string): RGB {
+  return [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c < 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as RGB;
+}
+
+const mix = (a: RGB, b: RGB, t: number) => a.map((v, i) => v + (b[i] - v) * t) as RGB;
+
+const ELECTRIC_BRIGHT = linear("#4f7bff");
+const VIOLET = linear("#7b5bff");
+const CYAN = linear("#22d3ee");
+const INK = linear("#b7c0e6");
 
 const CAMERA_Z = 6;
-const FOV = 45;
+/** tan(half the 45° vertical field of view) */
+const TAN_HALF_FOV = Math.tan(Math.PI / 8);
+const NEAR = 0.1;
+const FAR = 60;
 /** share of particles that orbit the hero logo instead of forming it */
 const HALO = 0.16;
 
 const VERTEX = /* glsl */ `
+  precision highp float;
   uniform float uTime;
   uniform float uPhase;
   uniform float uIntro;
@@ -119,8 +137,14 @@ const VERTEX = /* glsl */ `
     pos = mix(cloud, pos, ti);
     alpha *= mix(0.0, 1.0, smoothstep(0.0, 0.35, uIntro + aRand.y * 0.2));
 
-    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-    vec4 clip = projectionMatrix * mv;
+    // camera on the z axis, looking at the origin
+    vec3 mv = pos - vec3(0.0, 0.0, ${CAMERA_Z.toFixed(1)});
+    vec4 clip = vec4(
+      mv.x * ${(1 / TAN_HALF_FOV).toFixed(6)} / uAspect,
+      mv.y * ${(1 / TAN_HALF_FOV).toFixed(6)},
+      mv.z * ${((FAR + NEAR) / (NEAR - FAR)).toFixed(6)} + ${((2 * FAR * NEAR) / (NEAR - FAR)).toFixed(6)},
+      -mv.z
+    );
 
     // push away from the pointer in screen space
     vec2 d = clip.xy / clip.w - uMouse;
@@ -144,6 +168,7 @@ const VERTEX = /* glsl */ `
 `;
 
 const FRAGMENT = /* glsl */ `
+  precision highp float;
   uniform float uLight;
   varying vec3 vColor;
   varying float vAlpha;
@@ -180,19 +205,16 @@ function buildShapes(count: number) {
   const cGrid = new Float32Array(count * 3);
   const cField = new Float32Array(count * 3);
   const rnd = new Float32Array(count * 4);
-  const tmp = new THREE.Color();
 
   for (let i = 0; i < count; i++) {
     // placeholder mark (a disc) until the logo image is sampled
     const a = r() * Math.PI * 2;
     const rad = Math.sqrt(r()) * 0.45;
     mark.set([Math.cos(a) * rad, Math.sin(a) * rad, 0], i * 3);
-    tmp.copy(ELECTRIC_BRIGHT).lerp(VIOLET, r());
-    cMark.set([tmp.r, tmp.g, tmp.b], i * 3);
+    cMark.set(mix(ELECTRIC_BRIGHT, VIOLET, r()), i * 3);
 
     const pick = r();
-    tmp.copy(pick < 0.45 ? ELECTRIC_BRIGHT : pick < 0.8 ? VIOLET : CYAN);
-    cSpark.set([tmp.r, tmp.g, tmp.b], i * 3);
+    cSpark.set(pick < 0.45 ? ELECTRIC_BRIGHT : pick < 0.8 ? VIOLET : CYAN, i * 3);
 
     // blueprint grid: points laid along x-lines and z-lines of a floor plane
     const spacing = 0.75;
@@ -200,18 +222,16 @@ function buildShapes(count: number) {
     const along = (r() - 0.5) * 18;
     if (i % 2 === 0) grid.set([lineIdx * spacing, 0, along], i * 3);
     else grid.set([along, 0, lineIdx * spacing], i * 3);
-    tmp.copy(r() < 0.8 ? ELECTRIC_BRIGHT : CYAN);
-    cGrid.set([tmp.r, tmp.g, tmp.b], i * 3);
+    cGrid.set(r() < 0.8 ? ELECTRIC_BRIGHT : CYAN, i * 3);
 
     // dispersed field
     field.set([(r() - 0.5) * 24, (r() - 0.5) * 14, -10 + r() * 11], i * 3);
-    tmp.copy(r() < 0.7 ? INK : VIOLET);
-    cField.set([tmp.r, tmp.g, tmp.b], i * 3);
+    cField.set(r() < 0.7 ? INK : VIOLET, i * 3);
 
     rnd.set([r(), r(), r(), r()], i * 4);
   }
 
-  return { mark, grid, field, cMark, cSpark, cGrid, cField, rnd };
+  return { aMark: mark, aGrid: grid, aField: field, cMark, cSpark, cGrid, cField, aRand: rnd };
 }
 
 /** Sample the logo's opaque pixels into unit-width positions + colours. */
@@ -263,6 +283,75 @@ function sampleLogo(img: HTMLImageElement, count: number) {
   return { pos, col };
 }
 
+/* ------------------------------- WebGL ------------------------------- */
+
+type Shapes = ReturnType<typeof buildShapes>;
+type Uniforms = Record<string, number | number[]>;
+
+/** Compile the program and upload the particles. Null when the context can't. */
+function createPoints(gl: WebGLRenderingContext, shapes: Shapes) {
+  const program = gl.createProgram();
+  if (!program) return null;
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, VERTEX],
+    [gl.FRAGMENT_SHADER, FRAGMENT],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader); // freed together with the program
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+
+  const count = shapes.aRand.length / 4;
+  const buffers = new Map<string, WebGLBuffer | null>();
+  for (const [name, data] of Object.entries(shapes)) {
+    const buffer = gl.createBuffer();
+    buffers.set(name, buffer);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    const at = gl.getAttribLocation(program, name);
+    if (at < 0) continue;
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, data.length / count, gl.FLOAT, false, 0, 0);
+  }
+
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.clearColor(0, 0, 0, 0);
+  const locations = new Map<string, WebGLUniformLocation | null>();
+
+  return {
+    update(name: keyof Shapes, data: Float32Array) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.get(name) ?? null);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    },
+    draw(uniforms: Uniforms) {
+      for (const name in uniforms) {
+        if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name));
+        const at = locations.get(name) ?? null;
+        const v = uniforms[name];
+        if (typeof v === "number") gl.uniform1f(at, v);
+        else if (v.length === 2) gl.uniform2fv(at, v);
+        else gl.uniform3fv(at, v);
+      }
+      // glow adds up on dark; on light the points sit on the page like ink
+      if (uniforms.uLight) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.POINTS, 0, count);
+    },
+    dispose() {
+      buffers.forEach((b) => gl.deleteBuffer(b));
+      gl.deleteProgram(program);
+    },
+  };
+}
+
 /* ---------------------------- component ---------------------------- */
 
 export default function EngineCanvas() {
@@ -277,90 +366,61 @@ export default function EngineCanvas() {
     const light = window.matchMedia("(max-width: 1023px), (pointer: coarse)").matches;
     const count = light ? 2000 : 8000;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: false,
-        alpha: true,
-        powerPreference: light ? "low-power" : "high-performance",
-      });
-    } catch {
-      delete document.documentElement.dataset.engine;
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "display:block;width:100%;height:100%";
+    const gl = canvas.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      powerPreference: light ? "low-power" : "high-performance",
+    });
+    const shapes = buildShapes(count);
+    let points = gl && createPoints(gl, shapes);
+    if (!gl || !points) {
+      document.documentElement.dataset.engine = "off";
       return; // no WebGL: the CSS fallback shows instead
     }
-    renderer.setClearColor(0x000000, 0);
-    host.appendChild(renderer.domElement);
-    renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = "100%";
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
-    camera.position.set(0, 0, CAMERA_Z);
-
-    const shapes = buildShapes(count);
-    const geometry = new THREE.BufferGeometry();
-    const markAttr = new THREE.BufferAttribute(shapes.mark, 3);
-    const markColAttr = new THREE.BufferAttribute(shapes.cMark, 3);
-    geometry.setAttribute("position", markAttr);
-    geometry.setAttribute("aMark", markAttr);
-    geometry.setAttribute("cMark", markColAttr);
-    geometry.setAttribute("cSpark", new THREE.BufferAttribute(shapes.cSpark, 3));
-    geometry.setAttribute("aGrid", new THREE.BufferAttribute(shapes.grid, 3));
-    geometry.setAttribute("aField", new THREE.BufferAttribute(shapes.field, 3));
-    geometry.setAttribute("cGrid", new THREE.BufferAttribute(shapes.cGrid, 3));
-    geometry.setAttribute("cField", new THREE.BufferAttribute(shapes.cField, 3));
-    geometry.setAttribute("aRand", new THREE.BufferAttribute(shapes.rnd, 4));
+    host.appendChild(canvas);
 
     const uniforms = {
-      uTime: { value: 0 },
-      uPhase: { value: engineState.phase },
-      uIntro: { value: 0 },
-      uFade: { value: engineState.fade },
-      uAspect: { value: 1 },
-      uHeroDim: { value: 1 },
-      uHeroOffset: { value: new THREE.Vector3() },
-      uHeroScale: { value: 2.6 },
-      uMarkScale: { value: 3.4 },
-      uMarkOffset: { value: new THREE.Vector3(0, 0.35, 0) },
-      uGridY: { value: -1.7 },
-      uScroll: { value: 0 },
-      uMouse: { value: new THREE.Vector2(0, 0) },
-      uMouseForce: { value: 0 },
-      uPixelRatio: { value: 1 },
-      uSize: { value: 2.4 },
-      uLight: { value: 0 },
+      uTime: 0,
+      uPhase: engineState.phase,
+      uIntro: 0,
+      uFade: engineState.fade,
+      uAspect: 1,
+      uHeroDim: 1,
+      uHeroOffset: [0, 0, 0],
+      uHeroScale: 2.6,
+      uMarkScale: 3.4,
+      uMarkOffset: [0, 0.35, 0],
+      uGridY: -1.7,
+      uScroll: 0,
+      uMouse: [0, 0],
+      uMouseForce: 0,
+      uPixelRatio: 1,
+      uSize: 2.4,
+      uLight: 0,
     };
 
-    const material = new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const points = new THREE.Points(geometry, material);
-    points.frustumCulled = false;
-    scene.add(points);
-
-    const render = () => renderer.render(scene, camera);
+    const render = () => points?.draw(uniforms);
 
     // ---- logo sampling (async); the intro waits for it ----
     let disposed = false;
     let introStart = -1;
     const logo = new Image();
     logo.decoding = "async";
-    logo.src = "/logo/elvexify-icon.webp";
+    logo.src = "/logo/elvexify-icon-mark.webp";
     logo
       .decode()
       .then(() => {
         if (disposed) return;
         const sampled = sampleLogo(logo, count);
         if (sampled) {
-          markAttr.array.set(sampled.pos);
-          markAttr.needsUpdate = true;
-          markColAttr.array.set(sampled.col);
-          markColAttr.needsUpdate = true;
+          // kept in shapes too, so a restored context gets the logo back
+          shapes.aMark = sampled.pos;
+          shapes.cMark = sampled.col;
+          points?.update("aMark", sampled.pos);
+          points?.update("cMark", sampled.col);
         }
       })
       .catch(() => {})
@@ -368,20 +428,14 @@ export default function EngineCanvas() {
         if (disposed) return;
         introStart = performance.now();
         if (reduced) {
-          uniforms.uIntro.value = 1;
+          uniforms.uIntro = 1;
           render();
         }
       });
 
     // ---- theme ----
     const applyTheme = () => {
-      const light = document.documentElement.classList.contains("light");
-      uniforms.uLight.value = light ? 1 : 0;
-      const blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
-      if (material.blending !== blending) {
-        material.blending = blending;
-        material.needsUpdate = true;
-      }
+      uniforms.uLight = document.documentElement.classList.contains("light") ? 1 : 0;
       if (reduced) render();
     };
     const themeObserver = new MutationObserver(applyTheme);
@@ -389,46 +443,50 @@ export default function EngineCanvas() {
 
     // ---- layout ----
     const resize = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      // the host is as tall as the screen with the address bar hidden, so the bar
+      // sliding in and out on phones never reallocates (and blanks) the canvas
+      const w = host.clientWidth;
+      const h = host.clientHeight;
       const small = w < 1024;
       // additive point sprites are fill-rate bound: phones render near 1x
       const dpr = Math.min(window.devicePixelRatio || 1, light ? 1.25 : small ? 1.5 : 2);
-      renderer.setPixelRatio(dpr);
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      const bw = Math.floor(w * dpr);
+      const bh = Math.floor(h * dpr);
+      if (!bw || !bh || (canvas.width === bw && canvas.height === bh)) return;
+      canvas.width = bw;
+      canvas.height = bh;
+      gl.viewport(0, 0, bw, bh);
 
-      const visH = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAMERA_Z;
-      const visW = visH * camera.aspect;
-      uniforms.uAspect.value = camera.aspect;
-      uniforms.uPixelRatio.value = dpr;
+      const visH = 2 * TAN_HALF_FOV * CAMERA_Z;
+      const visW = (visH * w) / h;
+      uniforms.uAspect = w / h;
+      uniforms.uPixelRatio = dpr;
 
       if (small) {
         // above the headline, pushed back and dimmed so the copy stays legible
-        uniforms.uHeroScale.value = Math.min(2.2, visW * 0.62);
-        uniforms.uHeroOffset.value.set(0, visH * 0.27, -0.6);
-        uniforms.uHeroDim.value = 0.75;
-        uniforms.uSize.value = light ? 2.4 : 2.1; // slightly larger points keep the sparser mark solid
-        uniforms.uGridY.value = -1.5;
+        uniforms.uHeroScale = Math.min(2.2, visW * 0.62);
+        uniforms.uHeroOffset = [0, visH * 0.27, -0.6];
+        uniforms.uHeroDim = 0.75;
+        uniforms.uSize = light ? 2.4 : 2.1; // slightly larger points keep the sparser mark solid
+        uniforms.uGridY = -1.5;
       } else {
-        uniforms.uHeroScale.value = Math.min(3.6, visW * 0.34, visH * 0.68);
-        uniforms.uHeroOffset.value.set(visW * 0.24, 0.02, 0);
-        uniforms.uHeroDim.value = 1;
-        uniforms.uSize.value = 2.4;
-        uniforms.uGridY.value = -1.7;
+        uniforms.uHeroScale = Math.min(3.6, visW * 0.34, visH * 0.68);
+        uniforms.uHeroOffset = [visW * 0.24, 0.02, 0];
+        uniforms.uHeroDim = 1;
+        uniforms.uSize = 2.4;
+        uniforms.uGridY = -1.7;
       }
-      uniforms.uMarkScale.value = Math.min(3.6, visW * 0.74, visH * 0.62);
-      uniforms.uMarkOffset.value.set(0, small ? 0.45 : 0.3, 0);
-      if (reduced) render();
+      uniforms.uMarkScale = Math.min(3.6, visW * 0.74, visH * 0.62);
+      uniforms.uMarkOffset = [0, small ? 0.45 : 0.3, 0];
+      render();
     };
 
     // ---- pointer ----
-    const mouseTarget = new THREE.Vector2(0, 0);
+    let mouseTarget = [0, 0];
     let forceTarget = 0;
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      mouseTarget.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+      mouseTarget = [(e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1];
       forceTarget = 1;
     };
     const onLeave = () => (forceTarget = 0);
@@ -441,7 +499,7 @@ export default function EngineCanvas() {
       // Phones: the slow idle drift runs at ~30fps; the intro and every scroll
       // transition between states still get the full frame rate.
       if (light && now - last < 30) {
-        const settled = uniforms.uIntro.value >= 1 && Math.abs(engineState.phase - uniforms.uPhase.value) < 0.01;
+        const settled = uniforms.uIntro >= 1 && Math.abs(engineState.phase - uniforms.uPhase) < 0.01;
         if (settled) {
           raf = requestAnimationFrame(loop);
           return;
@@ -451,22 +509,22 @@ export default function EngineCanvas() {
       last = now;
       const k = 1 - Math.exp(-dt * 6);
 
-      uniforms.uTime.value += dt;
-      if (introStart > 0) uniforms.uIntro.value = Math.min(1, (now - introStart) / 2400);
-      uniforms.uPhase.value += (engineState.phase - uniforms.uPhase.value) * k;
-      const ambient = uniforms.uLight.value ? 0.6 : 1;
+      uniforms.uTime += dt;
+      if (introStart > 0) uniforms.uIntro = Math.min(1, (now - introStart) / 2400);
+      uniforms.uPhase += (engineState.phase - uniforms.uPhase) * k;
+      const ambient = uniforms.uLight ? 0.6 : 1;
       const fadeTarget = engineState.fade * (engineState.phase > 2.5 ? ambient : 1);
-      uniforms.uFade.value += (fadeTarget - uniforms.uFade.value) * k;
-      uniforms.uScroll.value = window.scrollY;
-      uniforms.uMouse.value.lerp(mouseTarget, k * 0.8);
-      uniforms.uMouseForce.value += (forceTarget - uniforms.uMouseForce.value) * k * 0.6;
+      uniforms.uFade += (fadeTarget - uniforms.uFade) * k;
+      uniforms.uScroll = window.scrollY;
+      uniforms.uMouse = uniforms.uMouse.map((v, i) => v + (mouseTarget[i] - v) * k * 0.8);
+      uniforms.uMouseForce += (forceTarget - uniforms.uMouseForce) * k * 0.6;
       forceTarget *= 0.985; // pointer influence relaxes when the mouse rests
 
       render();
       raf = requestAnimationFrame(loop);
     };
     const play = () => {
-      if (running || reduced) return;
+      if (running || reduced || !points) return;
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(loop);
@@ -477,6 +535,22 @@ export default function EngineCanvas() {
     };
     const onVisibility = () => (document.hidden ? pause() : play());
 
+    // Phones and in-app browsers drop the GL context when the tab is in the
+    // background or memory is short; rebuild it instead of leaving a blank page.
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      pause();
+      points = null;
+    };
+    const onRestored = () => {
+      points = createPoints(gl, shapes);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      if (reduced) render();
+      else if (!document.hidden) play();
+    };
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+
     resize();
     applyTheme();
     window.addEventListener("resize", resize);
@@ -486,7 +560,8 @@ export default function EngineCanvas() {
       document.addEventListener("visibilitychange", onVisibility);
       play();
     } else {
-      uniforms.uTime.value = 4;
+      uniforms.uTime = 4;
+      render();
     }
     document.documentElement.dataset.engine = "on";
 
@@ -499,12 +574,12 @@ export default function EngineCanvas() {
       window.removeEventListener("pointermove", onPointer);
       document.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
-      geometry.dispose();
-      material.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      points?.dispose();
+      canvas.remove();
     };
   }, []);
 
-  return <div ref={hostRef} aria-hidden className="pointer-events-none fixed inset-0 -z-10" />;
+  return <div ref={hostRef} aria-hidden className="screen-fixed pointer-events-none -z-10" />;
 }
